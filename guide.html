@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PGM — 6대 프롬프트 규칙</title>
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div class="card-title">좋은 AI 프롬프트를 만드는 6대 규칙</div>
+      <p class="subtitle" style="margin-bottom:18px;">
+        각 항목을 클릭해 핵심 원리와 아쉬운 예시·좋은 예시를 비교해 보세요.
+      </p>
+      <div id="accordionList"></div>
+      <div style="margin-top:20px; text-align:center;">
+        <a href="generator.html" class="btn btn-primary">이 규칙으로 프롬프트 만들기</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js?v=7"></script>
+  <script>
+    initLayout('guide');
+
+    const rules = [
+      {
+        title: '1. 명확한 목표와 형식 정하기',
+        desc: 'AI에게 구체적인 동작 동사, 원하는 출력 형식(표·목록·에세이), 분량, 읽을 대상 독자를 분명히 알려줍니다. (이어서 대화할 때는 중복 역할 부여를 생략합니다.)',
+        bad: 'AI 보안에 대해 알려줘.',
+        good: '고등학생을 대상으로 AI 프롬프트 공격 원리를 300자 이내의 표(유형/사례/대응)로 정리해줘.'
+      },
+      {
+        title: '2. 배경 정보와 수치·출처 제공하기',
+        desc: 'AI가 엉뚱한 추측을 하지 않도록 관련 사실과 수치를 함께 전달하고, 어려운 용어는 쉽게 풀어 쓰도록 기준을 세워줍니다.',
+        bad: '이 실험 결과 분석해줘.',
+        good: '고2 화학 실험(0.2M 염산 100mL + 아연판) 데이터를 바탕으로 반응 속도 변화를 분석하고, 전문 용어는 쉽게 설명해줘.'
+      },
+      {
+        title: '3. 모호한 표현 대신 구체적인 단계와 숫자로 요청하기',
+        desc: '두루뭉술한 표현을 피하고 조건을 숫자로 정하며, 복잡한 작업은 여러 개의 작은 단계로 나누어 순서대로 지시합니다.',
+        bad: '글 좀 자연스럽게 고쳐줘.',
+        good: '1단계로 문법 오류 3곳을 찾고, 2단계로 학술 표현으로 바꾼 뒤, 3단계로 수정 이유를 각 1문장씩 설명해줘.'
+      },
+      {
+        title: '4. 단계별 추론(풀이 과정 설명) 유도하기',
+        desc: '결론만 바로 묻지 말고, 중간 사고 과정과 결론에 도달한 논리적 근거를 단계별로 함께 설명하도록 요청합니다.',
+        bad: 'A와 B 중 어떤 방식이 더 좋아?',
+        good: '속도·보안·구현 난이도 순으로 단계별 비교 근거를 먼저 제시한 뒤 최종 추천 방식을 결론지어줘.'
+      },
+      {
+        title: '5. 원하는 답변 예시 미리 보여주기',
+        desc: 'AI가 기대하는 말투, 문체, 형식을 한눈에 파악할 수 있도록 실제 입력과 출력 샘플을 1개 이상 프롬프트 안에 넣어줍니다.',
+        bad: '핵심만 깔끔하게 요약해줘.',
+        good: '예시) 입력: "비밀번호가 길수록 안전하다." → 출력: "[핵심] 비밀번호 길이 증가 = 보안성 향상" 형식으로 요약해줘.'
+      },
+      {
+        title: '6. 보관함에서 꺼내 반복 수정·실험하기',
+        desc: '한 번에 완벽한 답이 나오지 않아도 간결/표준/전문가 버전을 바꿔보거나 세부 조건을 다듬으며 최적의 프롬프트를 찾습니다.',
+        bad: '답이 마음에 안 드니 포기한다.',
+        good: '보관함에서 기존 프롬프트를 불러와 [표준 → 전문가] 버전으로 바꾸고 답변 예시를 추가해 결과를 비교한다.'
+      }
+    ];
+
+    document.getElementById('accordionList').innerHTML = rules.map(function (r, i) {
+      const openCls = i === 0 ? 'acc-item open' : 'acc-item';
+      return '<div class="' + openCls + '">' +
+        '<button type="button" class="acc-head" onclick="this.parentElement.classList.toggle(\'open\')">' +
+          '<span>' + r.title + '</span>' +
+          '<span>▾</span>' +
+        '</button>' +
+        '<div class="acc-body">' +
+          '<p>' + r.desc + '</p>' +
+          '<div class="ex-box ex-bad"><strong>❌ 아쉬운 예:</strong> ' + r.bad + '</div>' +
+          '<div class="ex-box ex-good"><strong>✅ 좋은 예:</strong> ' + r.good + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  </script>
+</body>
+</html>

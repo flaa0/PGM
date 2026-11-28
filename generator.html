@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PGM — 프롬프트 생성기</title>
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+  <main class="container">
+    <div id="tierBanner" class="alert" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <span id="tierBannerText"></span>
+      <div id="tierBannerAction"></div>
+    </div>
+
+    <div id="editBanner" class="alert" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span>🧪 <strong>기존 프롬프트 수정·실험 모드</strong> — 조건이나 버전을 바꿔 비교해 보세요.</span>
+      <button class="btn btn-secondary btn-sm" onclick="cancelEditMode()">새 프롬프트로 전환</button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-title">
+          <span>프롬프트 설계</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillSample()">예시 자동 채우기</button>
+        </div>
+
+        <div class="turn-box">
+          <label style="margin-bottom:8px;">대화 단계 선택</label>
+          <div class="segmented-2" style="margin-bottom:6px;">
+            <button type="button" class="turn-btn active" data-turn="first">1회차 · 첫 대화 시작</button>
+            <button type="button" class="turn-btn" data-turn="followup">2회차+ · 이어서 대화</button>
+          </div>
+          <p class="subtitle" id="turnDesc" style="font-size:0.82rem;">
+            새 AI 채팅을 시작할 때 사용합니다. AI 역할과 대상 독자를 명확히 부여합니다.
+          </p>
+        </div>
+
+        <label>세부 조정 버전</label>
+        <div class="segmented">
+          <button type="button" class="seg-btn" id="modeBtnSimple" data-mode="간결">간결한 버전</button>
+          <button type="button" class="seg-btn active" id="modeBtnStandard" data-mode="표준">표준 버전</button>
+          <button type="button" class="seg-btn" id="modeBtnExpert" data-mode="전문가">전문가 버전</button>
+        </div>
+        <p class="subtitle" id="modeDesc" style="margin-bottom:18px; font-size:0.85rem;">
+          목표·맥락·출력 형식을 구조화된 블록으로 정리합니다.
+        </p>
+
+        <form id="promptForm">
+          <div class="form-group">
+            <label for="fTitle">프롬프트 제목 (보관함에 표시될 이름) *</label>
+            <input type="text" id="fTitle" required placeholder="예: 수행평가 영어 에세이 첨삭">
+          </div>
+
+          <div id="firstTurnFields">
+            <div class="form-group">
+              <label for="fRole">① AI 역할 지정 (비워두면 작업 내용에 맞춰 자동 지정됩니다)</label>
+              <div class="chip-row">
+                <button type="button" class="role-chip" onclick="autoFillRole()">✨ 내용 보고 자동 추천</button>
+                <button type="button" class="role-chip" onclick="setRoleText('친절하고 꼼꼼한 학교 선생님')">선생님</button>
+                <button type="button" class="role-chip" onclick="setRoleText('10년 차 풀스택 웹 개발자')">웹 개발자</button>
+                <button type="button" class="role-chip" onclick="setRoleText('프레젠테이션 및 발표 코치')">발표 코치</button>
+                <button type="button" class="role-chip" onclick="setRoleText('전문 글쓰기 첨삭 에디터')">글쓰기 첨삭</button>
+              </div>
+              <input type="text" id="fRole" placeholder="직접 입력하거나 비워두면 자동 지정 (예: 고등학교 영어 교사)">
+            </div>
+            <div class="form-group">
+              <label for="fAudience">① 이 답변을 읽을 대상 독자</label>
+              <input type="text" id="fAudience" placeholder="예: 고등학교 2학년 학생, 초보자">
+            </div>
+          </div>
+
+          <div id="followupField" class="form-group" style="display:none;">
+            <label for="fPrevRef">↩️ 이전 AI 답변에서 유지하거나 고칠 점 (선택)</label>
+            <textarea id="fPrevRef" placeholder="예: 방금 제안한 구조는 유지하되, 2번 항목의 설명을 더 구체적으로 바꿔줘"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="fAction" id="fActionLabel">① AI에게 시킬 구체적인 작업 *</label>
+            <textarea id="fAction" required placeholder="구체적 동사로 지시 (예: 문법 오류를 찾아 교정하고 학술 표현으로 다듬어줘)"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="fFormat">① 원하는 출력 형식</label>
+              <input type="text" id="fFormat" placeholder="예: 표, 번호 목록, 에세이">
+            </div>
+            <div class="form-group">
+              <label for="fLength">① 원하는 분량</label>
+              <input type="text" id="fLength" placeholder="예: 500자 이내, 5개 항목">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fContext">② 배경 정보 · 참고 수치 · 출처</label>
+            <textarea id="fContext" placeholder="AI가 추측하지 않도록 상황, 수치, 참고 자료를 적어주세요"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="fConstraints">③ 꼭 지켜야 할 조건 (수치화 · 금지 사항)</label>
+            <input type="text" id="fConstraints" placeholder="예: 근거 3가지 이상 포함, 추측 금지">
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="fSimpleTerms" checked>
+            <span><strong>② 어려운 용어 쉽게 풀이:</strong> 전문 용어는 눈높이에 맞게 풀어서 설명</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="fStepByStep" checked>
+            <span><strong>③ 세부 단계 나누기:</strong> 복잡한 작업을 순서대로 쪼개서 처리</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="fCoT" checked>
+            <span><strong>④ 단계별 추론(풀이 과정):</strong> 결론만 말하지 말고 논리적 근거와 과정 설명</span>
+          </label>
+
+          <div class="form-group" style="margin-top:14px;">
+            <label for="fFewShot">⑤ 원하는 답변 예시 미리 보여주기 (선택)</label>
+            <textarea id="fFewShot" placeholder="AI가 따라 했으면 하는 말투나 출력 샘플을 적어주세요.&#10;예) 입력: AI가 좋아 → 출력: AI는 학습 효율을 높이는 효과적인 도구입니다."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="submitGenBtn">요청사항 확인 후 프롬프트 생성</button>
+        </form>
+      </section>
+
+      <section class="card" style="position:sticky; top:84px;">
+        <div class="card-title">
+          <span>생성된 프롬프트</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span id="resultTurnBadge" class="badge badge-turn">첫 대화</span>
+            <span id="resultModeBadge" class="badge">대기 중</span>
+          </div>
+        </div>
+        <p class="subtitle" id="saveStatus" style="margin-bottom:14px;">
+          왼쪽 항목을 입력하고 생성 버튼을 누르면 요청사항 확인 후 완성됩니다.
+        </p>
+        <div id="outputBox" class="output-box">여기에 완성된 프롬프트가 표시됩니다.</div>
+        <div class="btn-group" style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="copyBtn" disabled onclick="handleCopy()">프롬프트 복사</button>
+          <a href="history.html" class="btn btn-secondary">내 보관함 보기</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="reviewModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>생성 전 요청사항 확인</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('reviewModal')">✕</button>
+      </div>
+      <p class="subtitle" style="margin-bottom:12px;">아래 내용으로 프롬프트를 생성할까요?</p>
+      <ul id="reviewList" class="review-list"></ul>
+      <div id="editSaveOption" style="display:none; margin-bottom:14px;">
+        <label class="check-row">
+          <input type="checkbox" id="overwriteCheck" checked>
+          <span>기존 보관함 항목 덮어쓰기 (해제 시 새 항목으로 추가 저장)</span>
+        </label>
+      </div>
+      <div class="btn-group" style="justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="closeModal('reviewModal')">다시 수정</button>
+        <button class="btn btn-primary" id="confirmGenerateBtn" onclick="executeGenerate()">확인 및 최종 생성</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="copyModal" class="modal-backdrop">
+    <div class="modal" style="max-width:400px; text-align:center;">
+      <div style="font-size:2.4rem; margin-bottom:8px;">✓</div>
+      <h3 style="margin-bottom:8px;">클립보드 복사 완료!</h3>
+      <p class="subtitle" style="margin-bottom:20px;">
+        생성된 프롬프트가 복사되었습니다.<br>AI 채팅창에 바로 붙여넣기(Ctrl+V) 하세요.
+      </p>
+      <div class="btn-group" style="justify-content:center;">
+        <button class="btn btn-primary" onclick="closeModal('copyModal')">확인</button>
+        <a href="history.html" class="btn btn-secondary">보관함 이동</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="limitModal" class="modal-backdrop">
+    <div class="modal" style="max-width:420px; text-align:center;">
+      <div style="font-size:2.2rem; margin-bottom:8px;">🔒</div>
+      <h3 id="limitModalTitle" style="margin-bottom:8px;">회원 전용 기능입니다</h3>
+      <p class="subtitle" id="limitModalDesc" style="margin-bottom:20px;"></p>
+      <div class="btn-group" style="justify-content:center;">
+        <button class="btn btn-primary" onclick="closeModal('limitModal'); openAuthModal('login');">로그인</button>
+        <button class="btn btn-secondary" onclick="closeModal('limitModal'); openAuthModal('signup');">이메일 회원가입</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=7"></script>
+  <script>
+    initLayout('generator');
+
+    let currentTurn = 'first';
+    let currentMode = Session.get() ? '표준' : '간결';
+    let editingPromptId = null;
+    let lastGeneratedText = '';
+
+    const turnDescMap = {
+      first: '새 AI 채팅을 시작할 때 사용합니다. AI 역할과 대상 독자를 명확히 부여합니다.',
+      followup: '이미 대화가 진행 중인 채팅에서 사용합니다. 중복 역할 부여를 생략하고 추가 지시에 집중합니다.'
+    };
+
+    const modeDescMap = {
+      '간결': '핵심 목표·출력 형식·필수 조건만 3~4줄로 빠르게 압축합니다.',
+      '표준': '목표·맥락·출력 형식을 구조화된 블록으로 정리합니다.',
+      '전문가': '6대 규칙 전체 + 단계별 추론 + 최종 자체 점검까지 모두 포함합니다.'
+    };
+
+    function refreshTierUI() {
+      const sess = Session.get();
+      const banner = document.getElementById('tierBanner');
+      const textEl = document.getElementById('tierBannerText');
+      const actEl = document.getElementById('tierBannerAction');
+      const btnSimple = document.getElementById('modeBtnSimple');
+      const btnStandard = document.getElementById('modeBtnStandard');
+      const btnExpert = document.getElementById('modeBtnExpert');
+
+      if (sess) {
+        banner.className = 'alert';
+        textEl.innerHTML = '✨ <strong>회원 혜택 적용 중</strong> — 간결·표준·전문가 버전 무제한 생성 & 보관함 자동 저장';
+        actEl.innerHTML = '<a href="history.html" class="btn btn-secondary btn-sm">내 보관함</a>';
+        btnSimple.textContent = '간결한 버전';
+        btnStandard.textContent = '표준 버전';
+        btnExpert.textContent = '전문가 버전';
+        btnSimple.classList.remove('locked');
+        btnStandard.classList.remove('locked');
+        btnExpert.classList.remove('locked');
+      } else {
+        const remSimple = GuestQuota.getRemaining('간결');
+        const remStd = GuestQuota.getRemaining('표준');
+        banner.className = 'alert alert-warn';
+        textEl.innerHTML = '🔒 <strong>비회원 체험 모드</strong> — 오늘 남은 횟수: <strong>간결 ' + remSimple + '/5회</strong> · <strong>표준 ' + remStd + '/1회</strong> (전문가 버전 & 보관함은 로그인 필요)';
+        actEl.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuthModal(\'signup\')">이메일 가입하고 무제한 해제</button>';
+        btnSimple.textContent = '간결 (' + remSimple + '/5)';
+        btnStandard.textContent = '표준 (' + remStd + '/1)';
+        btnExpert.textContent = '🔒 전문가 (회원)';
+        btnSimple.classList.toggle('locked', remSimple <= 0);
+        btnStandard.classList.toggle('locked', remStd <= 0);
+        btnExpert.classList.add('locked');
+        if (currentMode === '전문가') currentMode = '간결';
+      }
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.mode === currentMode);
+      });
+      document.getElementById('modeDesc').textContent = modeDescMap[currentMode];
+    }
+
+    function openLimitModal(title, desc) {
+      document.getElementById('limitModalTitle').textContent = title;
+      document.getElementById('limitModalDesc').textContent = desc;
+      openModal('limitModal');
+    }
+
+    function setTurnType(type) {
+      currentTurn = type === 'followup' ? 'followup' : 'first';
+      document.querySelectorAll('.turn-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.turn === currentTurn);
+      });
+      document.getElementById('turnDesc').textContent = turnDescMap[currentTurn];
+
+      const isFollowup = currentTurn === 'followup';
+      document.getElementById('firstTurnFields').style.display = isFollowup ? 'none' : 'block';
+      document.getElementById('followupField').style.display = isFollowup ? 'block' : 'none';
+      document.getElementById('fActionLabel').textContent = isFollowup
+        ? '① 이번에 추가로 요청할 작업 *'
+        : '① AI에게 시킬 구체적인 작업 *';
+      document.getElementById('resultTurnBadge').textContent = isFollowup ? '이어서 대화' : '첫 대화';
+    }
+
+    function setModeType(mode) {
+      if (!Session.get() && mode === '전문가') {
+        openLimitModal(
+          '전문가 버전은 회원 전용입니다',
+          '비회원은 간결 버전(하루 5회)과 표준 버전(하루 1회)을 체험할 수 있습니다. 이메일 회원가입 후 로그인하면 전 버전을 무제한으로 쓰고 보관함에 저장할 수 있습니다.'
+        );
+        return;
+      }
+      currentMode = mode;
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.mode === currentMode);
+      });
+      document.getElementById('modeDesc').textContent = modeDescMap[currentMode];
+    }
+
+    document.querySelectorAll('.turn-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { setTurnType(btn.dataset.turn); });
+    });
+    document.querySelectorAll('.seg-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { setModeType(btn.dataset.mode); });
+    });
+
+    function setRoleText(text) {
+      document.getElementById('fRole').value = text;
+    }
+
+    function autoFillRole() {
+      const sample = document.getElementById('fTitle').value + ' ' + document.getElementById('fAction').value + ' ' + document.getElementById('fContext').value;
+      const role = detectAutoRole(sample);
+      document.getElementById('fRole').value = role;
+      showToast('추천 역할이 입력되었습니다: ' + role);
+    }
+
+    function getFormData() {
+      return {
+        turnType: currentTurn,
+        title: document.getElementById('fTitle').value.trim(),
+        role: document.getElementById('fRole').value.trim(),
+        audience: document.getElementById('fAudience').value.trim(),
+        prevRef: document.getElementById('fPrevRef').value.trim(),
+        action: document.getElementById('fAction').value.trim(),
+        format: document.getElementById('fFormat').value.trim(),
+        length: document.getElementById('fLength').value.trim(),
+        context: document.getElementById('fContext').value.trim(),
+        constraints: document.getElementById('fConstraints').value.trim(),
+        useSimpleTerms: document.getElementById('fSimpleTerms').checked,
+        stepByStep: document.getElementById('fStepByStep').checked,
+        useCoT: document.getElementById('fCoT').checked,
+        fewShot: document.getElementById('fFewShot').value.trim()
+      };
+    }
+
+    function applyFormData(d, mode) {
+      setTurnType(d.turnType || 'first');
+      document.getElementById('fTitle').value = d.title || '';
+      document.getElementById('fRole').value = d.role || '';
+      document.getElementById('fAudience').value = d.audience || '';
+      document.getElementById('fPrevRef').value = d.prevRef || '';
+      document.getElementById('fAction').value = d.action || '';
+      document.getElementById('fFormat').value = d.format || '';
+      document.getElementById('fLength').value = d.length || '';
+      document.getElementById('fContext').value = d.context || '';
+      document.getElementById('fConstraints').value = d.constraints || '';
+      document.getElementById('fSimpleTerms').checked = !!d.useSimpleTerms;
+      document.getElementById('fStepByStep').checked = !!d.stepByStep;
+      document.getElementById('fCoT').checked = !!d.useCoT;
+      document.getElementById('fFewShot').value = d.fewShot || '';
+      if (mode) {
+        if (Session.get() || mode !== '전문가') setModeType(mode);
+      }
+    }
+
+    function fillSample() {
+      const targetMode = Session.get() ? '전문가' : currentMode;
+      if (currentTurn === 'followup') {
+        applyFormData({
+          turnType: 'followup',
+          title: 'AI 보안 발표 대본 — 2차 보완',
+          prevRef: '방금 작성한 슬라이드 5장 목차는 유지하되, 3번 슬라이드 방어 설명이 너무 추상적임',
+          action: '3번 슬라이드 방어 기법을 실제 웹사이트 사례 2가지와 함께 발표 대본으로 보완해줘',
+          format: '번호 목록(기법명 / 원리 / 발표 멘트)',
+          length: '항목당 3문장 이내',
+          context: '발표 시간 5분 제한이라 청중이 바로 이해할 수 있어야 함',
+          constraints: '앞에서 설명한 공격 원리는 반복하지 말 것',
+          useSimpleTerms: true,
+          stepByStep: true,
+          useCoT: false,
+          fewShot: ''
+        }, targetMode);
+        showToast('이어서 대화용 예시가 채워졌습니다.');
+      } else {
+        applyFormData({
+          turnType: 'first',
+          title: 'AI 보안 발표 자료 목차 구성',
+          role: '정보보안 컨설턴트 및 발표 코치',
+          audience: '고등학교 2학년 동급생과 선생님',
+          action: 'AI 프롬프트 공격 원리와 방어 전략을 5분 발표용 목차와 대본으로 구성해줘',
+          format: '슬라이드별 표(제목 / 핵심 내용 / 예상 질문)',
+          length: '총 5장 분량, 슬라이드당 3줄 이내',
+          context: '정보 교과 수행평가 발표이며 실제 웹 서비스 사례 1가지를 포함해야 함',
+          constraints: '전문 용어 남발 금지, 발표 시간 5분 엄수',
+          useSimpleTerms: true,
+          stepByStep: true,
+          useCoT: true,
+          fewShot: '입력: 피싱 공격 설명\n출력: [슬라이드1] 가짜 링크로 비밀번호를 훔치는 수법 (사례: 택배 문자 사칭)'
+        }, targetMode);
+        showToast('첫 대화용 예시가 채워졌습니다.');
+      }
+    }
+
+    document.getElementById('promptForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!Session.get() && GuestQuota.getRemaining(currentMode) <= 0) {
+        const otherMode = currentMode === '표준' ? '간결' : '표준';
+        const otherRem = GuestQuota.getRemaining(otherMode);
+        const extraMsg = otherRem > 0
+          ? ' (대신 ' + otherMode + ' 버전은 오늘 ' + otherRem + '회 남아 있습니다.)'
+          : '';
+        openLimitModal(
+          '오늘의 비회원 ' + currentMode + ' 버전 횟수를 모두 사용했습니다',
+          '비회원은 간결 5회, 표준 1회까지만 무료 생성할 수 있습니다.' + extraMsg + ' 이메일 회원가입 후 로그인하면 전 버전 무제한 생성과 보관함 저장이 열립니다.'
+        );
+        return;
+      }
+
+      const f = getFormData();
+      const isFollowup = f.turnType === 'followup';
+      const resolvedRole = f.role || detectAutoRole(f.title + ' ' + f.action + ' ' + f.context) + ' (자동 지정)';
+      const activeRules = [
+        f.useSimpleTerms ? '쉬운 용어 풀이' : null,
+        f.stepByStep ? '세부 단계 분할' : null,
+        f.useCoT ? '단계별 추론' : null,
+        f.fewShot ? '답변 예시 포함' : null
+      ].filter(Boolean).join(', ') || '기본 규칙 적용';
+
+      let turnRow = '';
+      if (isFollowup) {
+        turnRow = '<li><strong>대화 단계:</strong> <span class="badge badge-turn">2회차+ 이어서 대화</span> (역할 재부여 생략)</li>';
+        if (f.prevRef) turnRow += '<li><strong>이전 답변 반영:</strong> ' + escapeHtml(f.prevRef) + '</li>';
+      } else {
+        turnRow = '<li><strong>대화 단계:</strong> <span class="badge badge-turn">1회차 첫 대화</span></li>' +
+          '<li><strong>AI 역할 / 독자:</strong> ' + escapeHtml(resolvedRole) + ' → ' + escapeHtml(f.audience || '일반 사용자') + '</li>';
+      }
+
+      document.getElementById('reviewList').innerHTML =
+        '<li><strong>제목:</strong> ' + escapeHtml(f.title) + '</li>' +
+        turnRow +
+        '<li><strong>세부 버전:</strong> <span class="badge badge-' + currentMode + '">' + currentMode + ' 버전</span></li>' +
+        '<li><strong>핵심 작업:</strong> ' + escapeHtml(f.action) + '</li>' +
+        '<li><strong>출력 규격:</strong> ' + escapeHtml(f.format || '자유 형식') + ' (' + escapeHtml(f.length || '적절한 분량') + ')</li>' +
+        '<li><strong>적용 옵션:</strong> ' + escapeHtml(activeRules) + '</li>';
+      document.getElementById('editSaveOption').style.display = editingPromptId ? 'block' : 'none';
+      openModal('reviewModal');
+    });
+
+    async function executeGenerate() {
+      const sess = Session.get();
+      if (!sess && GuestQuota.getRemaining(currentMode) <= 0) {
+        closeModal('reviewModal');
+        openLimitModal(
+          '오늘의 비회원 ' + currentMode + ' 버전 횟수를 모두 사용했습니다',
+          '로그인하면 횟수 제한 없이 모든 버전을 이용할 수 있습니다.'
+        );
+        return;
+      }
+
+      const btn = document.getElementById('confirmGenerateBtn');
+      btn.disabled = true; btn.textContent = '생성 및 저장 중...';
+
+      const f = getFormData();
+      lastGeneratedText = buildPrompt(f, currentMode);
+
+      document.getElementById('outputBox').textContent = lastGeneratedText;
+      document.getElementById('resultTurnBadge').textContent = f.turnType === 'followup' ? '이어서 대화' : '첫 대화';
+      const badge = document.getElementById('resultModeBadge');
+      badge.className = 'badge badge-' + currentMode;
+      badge.textContent = currentMode + ' 버전';
+      document.getElementById('copyBtn').disabled = false;
+
+      const statusEl = document.getElementById('saveStatus');
+
+      if (sess) {
+        try {
+          const isUpdate = editingPromptId && document.getElementById('overwriteCheck').checked;
+          const action = isUpdate ? 'updatePrompt' : 'savePrompt';
+          const payload = {
+            title: f.title,
+            mode: currentMode,
+            goal_summary: f.action,
+            full_prompt: lastGeneratedText,
+            form_json: JSON.stringify(f)
+          };
+          if (isUpdate) payload.prompt_id = editingPromptId;
+
+          const res = await apiCall(action, payload, true);
+          if (res.status === 'ok') {
+            statusEl.textContent = isUpdate ? '✅ 기존 프롬프트가 보관함에 업데이트되었습니다.' : '✅ 내 보관함(Google 시트)에 자동 저장되었습니다.';
+            showToast(res.message);
+          } else {
+            statusEl.textContent = '⚠️ 프롬프트 생성 완료 (저장 실패: ' + res.message + ')';
+          }
+        } catch (err) {
+          statusEl.textContent = '⚠️ 프롬프트 생성 완료 (저장 오류: ' + err.message + ')';
+        }
+      } else {
+        GuestQuota.increment(currentMode);
+        refreshTierUI();
+        statusEl.innerHTML = '✅ 생성 완료! (비회원 남은 횟수: 간결 ' + GuestQuota.getRemaining('간결') + '/5 · 표준 ' + GuestQuota.getRemaining('표준') + '/1 · 보관함 저장은 <a href="#" onclick="openAuthModal(\'signup\'); return false;" style="color:var(--accent); text-decoration:underline; font-weight:700;">로그인</a> 후 이용 가능)';
+      }
+
+      btn.disabled = false; btn.textContent = '확인 및 최종 생성';
+      closeModal('reviewModal');
+    }
+
+    async function handleCopy() {
+      if (!lastGeneratedText) return;
+      try {
+        await copyText(lastGeneratedText);
+        openModal('copyModal');
+      } catch (e) {
+        showToast('복사에 실패했습니다. 직접 드래그해 복사해 주세요.');
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function cancelEditMode() {
+      editingPromptId = null;
+      sessionStorage.removeItem('pgm_edit_prompt');
+      document.getElementById('editBanner').style.display = 'none';
+      document.getElementById('promptForm').reset();
+      setTurnType('first');
+      setModeType(Session.get() ? '표준' : '간결');
+      showToast('새 프롬프트 작성 모드로 전환되었습니다.');
+    }
+
+    refreshTierUI();
+
+    (function loadEditDraft() {
+      const raw = sessionStorage.getItem('pgm_edit_prompt');
+      if (!raw) return;
+      try {
+        const item = JSON.parse(raw);
+        editingPromptId = item.prompt_id;
+        const parsedForm = item.form_json ? JSON.parse(item.form_json) : { title: item.title, action: item.goal_summary };
+        applyFormData(parsedForm, item.mode);
+        document.getElementById('editBanner').style.display = 'flex';
+        sessionStorage.removeItem('pgm_edit_prompt');
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

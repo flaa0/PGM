@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PGM — 프롬프트 보관함</title>
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+  <main class="container">
+    <section id="needLoginBox" class="card" style="display:none; text-align:center; padding:44px 20px;">
+      <span class="hero-eyebrow">Member Only Vault</span>
+      <h2 style="font-size:1.55rem; margin-bottom:10px;">보관함은 로그인 회원 전용 혜택입니다</h2>
+      <p class="subtitle" style="margin-bottom:22px;">
+        로그인하면 생성한 프롬프트가 Google 시트에 자동 저장되며,<br>
+        검색·통계 확인과 제목 클릭으로 전체 복사·반복 실험이 가능합니다.
+      </p>
+      <div class="btn-group" style="justify-content:center;">
+        <button class="btn btn-primary" onclick="openAuthModal('login')">로그인하기</button>
+        <button class="btn btn-secondary" onclick="openAuthModal('signup')">무료 회원가입</button>
+      </div>
+    </section>
+
+    <section id="vaultSection" style="display:none;">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabMyVault" onclick="switchVaultTab('my')">내 프롬프트 보관함</button>
+        <button class="tab-btn" id="tabAdmin" style="display:none;" onclick="switchVaultTab('admin')">관리자 전체 관리</button>
+      </div>
+
+      <div id="myVaultView">
+        <div class="grid-stats">
+          <div class="card stat-card"><div class="stat-num" id="stTotal">0</div><div class="stat-label">전체 프롬프트</div></div>
+          <div class="card stat-card"><div class="stat-num" id="stSimple">0</div><div class="stat-label">간결 버전</div></div>
+          <div class="card stat-card"><div class="stat-num" id="stStandard">0</div><div class="stat-label">표준 버전</div></div>
+          <div class="card stat-card"><div class="stat-num" id="stExpert">0</div><div class="stat-label">전문가 버전</div></div>
+        </div>
+
+        <div class="card">
+          <div class="form-row-3">
+            <input type="text" id="searchInput" placeholder="제목이나 내용 검색..." oninput="renderMyList()">
+            <select id="turnFilter" onchange="renderMyList()">
+              <option value="ALL">모든 대화 단계</option>
+              <option value="first">첫 대화</option>
+              <option value="followup">이어서 대화</option>
+            </select>
+            <select id="modeFilter" onchange="renderMyList()">
+              <option value="ALL">모든 버전</option>
+              <option value="간결">간결 버전</option>
+              <option value="표준">표준 버전</option>
+              <option value="전문가">전문가 버전</option>
+            </select>
+          </div>
+          <p class="subtitle" style="margin-top:10px; font-size:0.82rem;">💡 아래 목록에서 <strong>프롬프트 제목을 클릭</strong>하면 전체 내용이 펼쳐집니다.</p>
+        </div>
+
+        <div id="promptList"></div>
+      </div>
+
+      <div id="adminView" style="display:none;">
+        <div class="card">
+          <div class="card-title">
+            <span>전체 시스템 현황 (관리자 전용)</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadAdminData()">새로고침</button>
+          </div>
+          <p class="subtitle" id="adminSummary">불러오는 중...</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">가입 회원 관리 (비밀번호 임시 초기화 · 스팸 계정 삭제)</div>
+          <p class="subtitle" style="margin-bottom:12px; font-size:0.82rem;">비밀번호를 분실한 회원의 비밀번호를 관리자가 새 임시 비밀번호로 초기화하거나, 스팸 계정을 정리할 수 있습니다.</p>
+          <div id="adminUsersList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">전체 프롬프트 관리 (제목 클릭 시 전체 보기)</div>
+          <div id="adminPromptsList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="copyModal" class="modal-backdrop">
+    <div class="modal" style="max-width:380px; text-align:center;">
+      <div style="font-size:2.4rem; margin-bottom:6px;">✓</div>
+      <h3 style="margin-bottom:8px;">복사 완료!</h3>
+      <p class="subtitle" style="margin-bottom:18px;">프롬프트가 클립보드에 복사되었습니다.</p>
+      <button class="btn btn-primary" onclick="document.getElementById('copyModal').classList.remove('open')">확인</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=7"></script>
+  <script>
+    initLayout('history');
+
+    let myPrompts = [];
+    const sess = Session.get();
+
+    if (!sess) {
+      document.getElementById('needLoginBox').style.display = 'block';
+    } else {
+      document.getElementById('vaultSection').style.display = 'block';
+      if (sess.user.role === 'admin') {
+        document.getElementById('tabAdmin').style.display = 'inline-block';
+      }
+      loadMyPrompts();
+    }
+
+    function getPromptTurnType(p) {
+      try {
+        const parsed = p.form_json ? JSON.parse(p.form_json) : {};
+        return parsed.turnType === 'followup' ? 'followup' : 'first';
+      } catch (e) {
+        return 'first';
+      }
+    }
+
+    function switchVaultTab(tab) {
+      document.getElementById('myVaultView').style.display = tab === 'my' ? 'block' : 'none';
+      document.getElementById('adminView').style.display = tab === 'admin' ? 'block' : 'none';
+      document.getElementById('tabMyVault').classList.toggle('active', tab === 'my');
+      document.getElementById('tabAdmin').classList.toggle('active', tab === 'admin');
+      if (tab === 'admin') loadAdminData();
+    }
+
+    async function loadMyPrompts() {
+      const listEl = document.getElementById('promptList');
+      listEl.innerHTML = '<div class="card subtitle" style="text-align:center;">Google 시트에서 보관함을 불러오는 중...</div>';
+      try {
+        const res = await apiCall('getPrompts', {}, true);
+        if (res.status !== 'ok') {
+          listEl.innerHTML = '<div class="card subtitle">' + escapeHtml(res.message) + '</div>';
+          return;
+        }
+        myPrompts = res.prompts || [];
+        document.getElementById('stTotal').textContent = res.stats.total || 0;
+        document.getElementById('stSimple').textContent = res.stats['간결'] || 0;
+        document.getElementById('stStandard').textContent = res.stats['표준'] || 0;
+        document.getElementById('stExpert').textContent = res.stats['전문가'] || 0;
+        renderMyList();
+      } catch (err) {
+        listEl.innerHTML = '<div class="card subtitle">불러오기 실패: ' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    function renderMyList() {
+      const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tf = document.getElementById('turnFilter').value;
+      const mf = document.getElementById('modeFilter').value;
+
+      const filtered = myPrompts.filter(function (p) {
+        const turnOk = tf === 'ALL' || getPromptTurnType(p) === tf;
+        const modeOk = mf === 'ALL' || p.mode === mf;
+        const kwOk = !kw || p.title.toLowerCase().includes(kw) || p.full_prompt.toLowerCase().includes(kw);
+        return turnOk && modeOk && kwOk;
+      });
+
+      const listEl = document.getElementById('promptList');
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="card subtitle" style="text-align:center;">저장된 프롬프트가 없습니다. <a href="generator.html" style="color:var(--accent); text-decoration:underline;">생성기에서 첫 프롬프트를 만들어 보세요!</a></div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(function (p) {
+        const turnLabel = getPromptTurnType(p) === 'followup' ? '이어서 대화' : '첫 대화';
+        const pid = escapeHtml(p.prompt_id);
+        return '<article class="vault-item">' +
+          '<button type="button" class="vault-head" onclick="this.parentElement.classList.toggle(\'open\')">' +
+            '<div class="vault-title-wrap">' +
+              '<span class="vault-title">' + escapeHtml(p.title) + '</span>' +
+              '<div class="vault-meta">' +
+                '<span class="badge badge-turn">' + turnLabel + '</span>' +
+                '<span class="badge badge-' + escapeHtml(p.mode) + '">' + escapeHtml(p.mode) + '</span>' +
+                '<span>' + escapeHtml(p.created_at) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<span class="vault-arrow">▾</span>' +
+          '</button>' +
+          '<div class="vault-body">' +
+            '<div class="output-box" style="min-height:90px; max-height:360px; margin-bottom:14px;">' + escapeHtml(p.full_prompt) + '</div>' +
+            '<div class="btn-group">' +
+              '<button class="btn btn-primary btn-sm" onclick="copyById(\'' + pid + '\')">전체 복사</button>' +
+              '<button class="btn btn-secondary btn-sm" onclick="editById(\'' + pid + '\')">불러와서 수정·실험</button>' +
+              '<button class="btn btn-danger btn-sm" onclick="deleteById(\'' + pid + '\', false)">삭제</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    async function copyById(pid) {
+      const target = myPrompts.find(function (p) { return p.prompt_id === pid; });
+      if (!target) return;
+      await copyText(target.full_prompt);
+      document.getElementById('copyModal').classList.add('open');
+    }
+
+    function editById(pid) {
+      const target = myPrompts.find(function (p) { return p.prompt_id === pid; });
+      if (!target) return;
+      sessionStorage.setItem('pgm_edit_prompt', JSON.stringify(target));
+      location.href = 'generator.html';
+    }
+
+    async function deleteById(pid, isAdminRefresh) {
+      if (!confirm('이 프롬프트를 삭제할까요?')) return;
+      try {
+        const res = await apiCall('deletePrompt', { prompt_id: pid }, true);
+        showToast(res.message);
+        if (res.status === 'ok') {
+          if (isAdminRefresh) loadAdminData();
+          else loadMyPrompts();
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function adminResetPw(targetId) {
+      const tempPw = prompt('@' + targetId + ' 계정에 설정할 임시 비밀번호를 입력하세요:', 'reset1234');
+      if (!tempPw || !tempPw.trim()) return;
+      try {
+        const temp_password_hash = await sha256(tempPw.trim());
+        const res = await apiCall('adminResetPw', {
+          target_user_id: targetId,
+          temp_password_hash: temp_password_hash
+        }, true);
+        showToast(res.message);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function adminDeleteUser(targetId) {
+      if (!confirm('@' + targetId + ' 계정과 해당 계정의 모든 프롬프트를 영구 삭제할까요?')) return;
+      try {
+        const res = await apiCall('adminDeleteUser', { target_user_id: targetId }, true);
+        showToast(res.message);
+        if (res.status === 'ok') loadAdminData();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function loadAdminData() {
+      const sumEl = document.getElementById('adminSummary');
+      const uEl = document.getElementById('adminUsersList');
+      const pEl = document.getElementById('adminPromptsList');
+      sumEl.textContent = '관리자 데이터 조회 중...';
+
+      try {
+        const res = await apiCall('adminGetAll', {}, true);
+        if (res.status !== 'ok') {
+          sumEl.textContent = res.message;
+          return;
+        }
+        sumEl.innerHTML = '총 회원 <strong>' + res.summary.total_users + '명</strong> · 전체 저장 프롬프트 <strong>' + res.summary.total_prompts + '건</strong> · 오늘 남은 인증메일 발송량 <strong>' + res.summary.mail_quota_left + '통</strong>';
+        uEl.innerHTML = res.users.map(function (u) {
+          const uid = escapeHtml(u.user_id);
+          const badgeCls = u.role === 'admin' ? 'badge badge-admin' : 'badge';
+          const isProtected = u.role === 'admin' || u.user_id === 'test';
+          const actions = isProtected
+            ? '<span class="subtitle" style="font-size:0.78rem;">보호 계정</span>'
+            : '<div class="btn-group">' +
+                '<button class="btn btn-secondary btn-sm" onclick="adminResetPw(\'' + uid + '\')">비번 초기화</button>' +
+                '<button class="btn btn-danger btn-sm" onclick="adminDeleteUser(\'' + uid + '\')">계정 삭제</button>' +
+              '</div>';
+          return '<div class="admin-user-row">' +
+            '<div><strong>' + escapeHtml(u.nickname) + '</strong> (@' + uid + ') <span class="' + badgeCls + '">' + escapeHtml(u.role) + '</span>' +
+              '<div class="subtitle" style="font-size:0.78rem;">가입일: ' + escapeHtml(u.created_at) + '</div>' +
+            '</div>' +
+            actions +
+          '</div>';
+        }).join('');
+
+        pEl.innerHTML = res.prompts.map(function (p) {
+          const pid = escapeHtml(p.prompt_id);
+          return '<article class="vault-item">' +
+            '<button type="button" class="vault-head" onclick="this.parentElement.classList.toggle(\'open\')">' +
+              '<div class="vault-title-wrap">' +
+                '<span class="vault-title">' + escapeHtml(p.title) + '</span>' +
+                '<div class="vault-meta">' +
+                  '<span>작성자: @' + escapeHtml(p.user_id) + '</span>' +
+                  '<span class="badge badge-' + escapeHtml(p.mode) + '">' + escapeHtml(p.mode) + '</span>' +
+                  '<span>' + escapeHtml(p.created_at) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<span class="vault-arrow">▾</span>' +
+            '</button>' +
+            '<div class="vault-body">' +
+              '<div class="output-box" style="min-height:80px; max-height:300px; margin-bottom:12px;">' + escapeHtml(p.full_prompt) + '</div>' +
+              '<button class="btn btn-danger btn-sm" onclick="deleteById(\'' + pid + '\', true)">관리자 강제 삭제</button>' +
+            '</div>' +
+          '</article>';
+        }).join('') || '<p class="subtitle">저장된 프롬프트가 없습니다.</p>';
+      } catch (err) {
+        sumEl.textContent = '조회 오류: ' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
