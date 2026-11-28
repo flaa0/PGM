@@ -346,3 +346,33 @@ textarea { resize: vertical; min-height: 86px; }
 }
 .input-inline input { flex: 1; }
 .input-inline .btn { flex-shrink: 0; white-space: nowrap; padding: 0 16px; }
+
+/* ===== 왜 PGM인가(가치 섹션) ===== */
+.section-head {
+  text-align: center; max-width: 640px; margin: 8px auto 22px;
+}
+.section-head h2 { font-size: clamp(1.4rem, 2.6vw, 1.95rem); margin-bottom: 8px; }
+
+.why-section {
+  background: var(--surface); border-radius: 28px; padding: 38px 32px; margin-bottom: 28px;
+}
+[data-theme="dark"] .why-section { border: 1px solid var(--border); }
+
+.why-card {
+  background: var(--input-bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px;
+}
+.why-metric {
+  font-size: 0.78rem; font-weight: 900; color: var(--accent);
+  background: var(--accent-soft); padding: 4px 11px; border-radius: var(--radius-pill);
+  align-self: flex-start;
+}
+.why-compare {
+  margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--border);
+  font-size: 0.83rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;
+}
+.why-compare strong { color: var(--text); }
+
+@media (max-width: 680px) {
+  .why-section { padding: 24px 16px; border-radius: 22px; }
+}
