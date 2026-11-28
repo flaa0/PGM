@@ -1,5 +1,5 @@
 // ===== 1. 새 Apps Script(Gmail 인증 버전) 웹 앱 배포 URL을 여기에 붙여넣으세요 =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbzFSaRfJqydwQOWppwXpKiONEWlYK8A7zr3J26g3hIn3u75cfmU3y7GNAtnkjwAOzlJ1g/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwi0t1Shcc_ue6hhWyv5b2nerQecbe84lcGK3fXvOxALrgS27iudCQjLu-QAgx7DebdOg/exec';
 
 // 비회원 일일 체험 횟수 정책 (간결 5회 + 표준 1회 / 전문가 잠금)
 const GUEST_LIMITS = { '간결': 5, '표준': 1, '전문가': 0 };
