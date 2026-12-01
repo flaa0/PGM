@@ -65,35 +65,47 @@ h1, h2, h3 { letter-spacing: -0.03em; font-weight: 800; }
 }
 .brand {
   font-weight: 900; font-size: 1.25rem; letter-spacing: 0.1em;
-  display: flex; align-items: center; gap: 7px;
+  display: flex; align-items: center; gap: 7px; flex-shrink: 0;
 }
 .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
-.nav-links { display: flex; align-items: center; gap: 26px; height: 100%; }
+.nav-links { display: flex; align-items: center; gap: 24px; height: 100%; }
 .nav-link {
-  position: relative; height: 100%; display: flex; align-items: center;
+  position: relative; height: 100%; display: flex; align-items: center; gap: 5px;
   font-size: 0.92rem; font-weight: 700; color: var(--text-muted); transition: color 0.2s;
+  white-space: nowrap;
 }
 .nav-link:hover, .nav-link.active { color: var(--text); }
 .nav-link.active::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--text);
 }
-.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.nav-link-admin { color: var(--danger); }
+.nav-link-admin:hover, .nav-link-admin.active { color: var(--danger); }
+.nav-link-admin.active::after { background: var(--danger); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .online-dot {
-  width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; flex-shrink: 0;
+}
+.user-btn-label {
+  display: inline-block; max-width: 150px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom;
 }
 
-/* ===== 모바일 하단 탭 바 ===== */
+/* ===== 모바일 하단 탭 바 (일반 4개 / 관리자 5개 자동 균등 분할) ===== */
 .mobile-nav {
   display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
   background: var(--bg); border-top: 1px solid var(--border);
-  grid-template-columns: repeat(4, 1fr); padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
 }
 .mobile-nav a {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
-  font-size: 0.72rem; font-weight: 700; color: var(--text-muted); padding: 6px 4px; border-radius: 14px;
+  font-size: 0.7rem; font-weight: 700; color: var(--text-muted); padding: 6px 2px; border-radius: 14px;
+  white-space: nowrap;
 }
 .mobile-nav a.active { color: var(--text); background: var(--surface); }
-.mobile-nav .m-icon { font-size: 1.15rem; line-height: 1.1; }
+.mobile-nav a.m-admin { color: var(--danger); }
+.mobile-nav .m-icon { font-size: 1.12rem; line-height: 1.1; }
 
 /* ===== 컨테이너 & 그리드 ===== */
 .container { max-width: 1200px; margin: 28px auto; padding: 0 24px; }
@@ -106,6 +118,10 @@ h1, h2, h3 { letter-spacing: -0.03em; font-weight: 800; }
   border-radius: var(--radius-card); padding: 26px; margin-bottom: 22px;
 }
 [data-theme="dark"] .card { border-color: var(--border); }
+
+@media (min-width: 921px) {
+  .sticky-desktop { position: sticky; top: 84px; }
+}
 
 /* ===== 삼성 스타일 히어로 쇼케이스 ===== */
 .hero-showcase {
@@ -134,6 +150,32 @@ h1, h2, h3 { letter-spacing: -0.03em; font-weight: 800; }
 .hv-good { background: rgba(255,255,255,0.96); color: #111; border-radius: 14px; padding: 14px; font-size: 0.83rem; }
 .hv-good strong { display: block; font-size: 0.76rem; color: #1428a0; margin-bottom: 4px; }
 
+/* ===== 섹션 헤더 & 왜 PGM인가(가치) 섹션 ===== */
+.section-head {
+  text-align: center; max-width: 640px; margin: 8px auto 22px;
+}
+.section-head h2 { font-size: clamp(1.4rem, 2.6vw, 1.95rem); margin-bottom: 8px; }
+
+.why-section {
+  background: var(--surface); border-radius: 28px; padding: 38px 32px; margin-bottom: 28px;
+}
+[data-theme="dark"] .why-section { border: 1px solid var(--border); }
+
+.why-card {
+  background: var(--input-bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px;
+}
+.why-metric {
+  font-size: 0.78rem; font-weight: 900; color: var(--accent);
+  background: var(--accent-soft); padding: 4px 11px; border-radius: var(--radius-pill);
+  align-self: flex-start;
+}
+.why-compare {
+  margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--border);
+  font-size: 0.83rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;
+}
+.why-compare strong { color: var(--text); }
+
 .feature-card {
   background: var(--surface); border-radius: 22px; padding: 26px;
   display: flex; flex-direction: column; gap: 10px;
@@ -146,9 +188,7 @@ h1, h2, h3 { letter-spacing: -0.03em; font-weight: 800; }
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 24px; padding: 26px;
 }
-.plan-card.plan-member {
-  border: 2px solid var(--accent);
-}
+.plan-card.plan-member { border: 2px solid var(--accent); }
 .plan-list { list-style: none; display: flex; flex-direction: column; gap: 9px; margin: 14px 0 20px; font-size: 0.9rem; }
 .plan-list li { display: flex; align-items: center; gap: 8px; }
 
@@ -172,6 +212,12 @@ input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--text); box-shadow: 0 0 0 3px var(--accent-soft);
 }
 textarea { resize: vertical; min-height: 86px; }
+
+.input-inline {
+  display: flex; gap: 8px; align-items: stretch;
+}
+.input-inline input { flex: 1; min-width: 0; }
+.input-inline .btn { flex-shrink: 0; white-space: nowrap; padding: 0 16px; }
 
 .check-row {
   display: flex; align-items: center; gap: 10px; padding: 12px 14px;
@@ -332,47 +378,13 @@ textarea { resize: vertical; min-height: 86px; }
   .form-row-3 { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
-  .topbar-inner { padding: 0 16px; height: 58px; }
+  .topbar-inner { padding: 0 14px; height: 58px; }
   .nav-links { display: none; }
   .mobile-nav { display: grid; }
+  .user-btn-label { max-width: 92px; }
   .form-row { grid-template-columns: 1fr; }
   .container { margin: 16px auto; padding: 0 14px; }
   .card { padding: 20px 16px; border-radius: 20px; }
   .hero-showcase { padding: 28px 18px; border-radius: 22px; }
-}
-
-.input-inline {
-  display: flex; gap: 8px; align-items: stretch;
-}
-.input-inline input { flex: 1; }
-.input-inline .btn { flex-shrink: 0; white-space: nowrap; padding: 0 16px; }
-
-/* ===== 왜 PGM인가(가치 섹션) ===== */
-.section-head {
-  text-align: center; max-width: 640px; margin: 8px auto 22px;
-}
-.section-head h2 { font-size: clamp(1.4rem, 2.6vw, 1.95rem); margin-bottom: 8px; }
-
-.why-section {
-  background: var(--surface); border-radius: 28px; padding: 38px 32px; margin-bottom: 28px;
-}
-[data-theme="dark"] .why-section { border: 1px solid var(--border); }
-
-.why-card {
-  background: var(--input-bg); border: 1px solid var(--border);
-  border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px;
-}
-.why-metric {
-  font-size: 0.78rem; font-weight: 900; color: var(--accent);
-  background: var(--accent-soft); padding: 4px 11px; border-radius: var(--radius-pill);
-  align-self: flex-start;
-}
-.why-compare {
-  margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--border);
-  font-size: 0.83rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;
-}
-.why-compare strong { color: var(--text); }
-
-@media (max-width: 680px) {
   .why-section { padding: 24px 16px; border-radius: 22px; }
 }
